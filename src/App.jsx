@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
-import Home from './pages/Home.jsx'
 import Clinical from './pages/Clinical.jsx'
 import Research from './pages/Research.jsx'
 import Profile from './pages/Profile.jsx'
@@ -29,7 +28,7 @@ export default function App() {
         }
       />
       <Route element={<Layout />}>
-        <Route index element={<Home />} />
+        <Route index element={<Navigate to="/art-prototype" replace />} />
         <Route path="clinical" element={<Clinical />} />
         <Route path="research" element={<Research />} />
         <Route path="profile" element={<Profile />} />
