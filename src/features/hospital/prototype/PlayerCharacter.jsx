@@ -16,7 +16,9 @@ const MOVEMENT_KEYS = new Set([
   'arrowright',
 ])
 
-const WALK_SPEED = 2.7
+const WALK_SPEED = 1.65
+const START_MOVING_SPEED = 0.12
+const STOP_MOVING_SPEED = 0.05
 
 export function PlayerCharacter({ playerState, onInteractionChange }) {
   const group = useRef()
@@ -63,6 +65,25 @@ export function PlayerCharacter({ playerState, onInteractionChange }) {
     interactionCallback.current = onInteractionChange
   }, [onInteractionChange])
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined
+    window.__VPS_PLAYER__ = {
+      setPosition: (x, z, yaw = group.current?.rotation.y ?? playerState.current.yaw) => {
+        if (!group.current) return
+        group.current.position.set(x, 0, z)
+        group.current.rotation.y = yaw
+        velocity.current.set(0, 0, 0)
+        playerState.current.position.copy(group.current.position)
+        playerState.current.yaw = yaw
+        playerState.current.speed = 0
+        playerState.current.moving = false
+      },
+    }
+    return () => {
+      delete window.__VPS_PLAYER__
+    }
+  }, [playerState])
+
   useFrame((_, delta) => {
     if (!group.current) return
 
@@ -92,7 +113,8 @@ export function PlayerCharacter({ playerState, onInteractionChange }) {
       desiredVelocity.current.set(0, 0, 0)
     }
 
-    const smoothing = 1 - Math.exp(-delta * 10)
+    const response = direction.current.lengthSq() > 0 ? 8 : 11
+    const smoothing = 1 - Math.exp(-delta * response)
     velocity.current.lerp(desiredVelocity.current, smoothing)
     if (velocity.current.lengthSq() < 0.0001) velocity.current.set(0, 0, 0)
 
@@ -116,7 +138,11 @@ export function PlayerCharacter({ playerState, onInteractionChange }) {
     playerState.current.position.copy(group.current.position)
     playerState.current.yaw = group.current.rotation.y
     playerState.current.speed = velocity.current.length()
-    playerState.current.moving = playerState.current.speed > 0.08
+    if (playerState.current.moving) {
+      if (playerState.current.speed < STOP_MOVING_SPEED) playerState.current.moving = false
+    } else if (playerState.current.speed > START_MOVING_SPEED) {
+      playerState.current.moving = true
+    }
 
     let nearestInteraction = null
     let nearestDistance = Infinity

@@ -24,14 +24,21 @@ function createIdleClip(bones, walkClip) {
     'LeftHand',
     'RightHand',
   ])
+
   for (const track of walkClip.tracks) {
-    const [boneName, property] = track.name.split('.')
-    if (!upperBody.has(boneName)) continue
-    const size = property === 'quaternion' ? 4 : 3
-    const interpolant = track.createInterpolant(new Float32Array(size))
-    const value = interpolant.evaluate(0.5)
-    const values = times.flatMap(() => [...value])
-    tracks.push(new track.constructor(track.name, times, values))
+    if (!track.name.endsWith('.quaternion')) continue
+    const [boneName] = track.name.split('.')
+    const bone = bones.get(boneName)
+    if (!bone) continue
+    let idleQuaternion = bone.quaternion.clone()
+    if (upperBody.has(boneName)) {
+      const interpolant = track.createInterpolant(new Float32Array(4))
+      const first = new Quaternion().fromArray(interpolant.evaluate(walkClip.duration * 0.25))
+      const second = new Quaternion().fromArray(interpolant.evaluate(walkClip.duration * 0.75))
+      idleQuaternion = first.slerp(second, 0.5)
+    }
+    const values = times.flatMap(() => idleQuaternion.toArray())
+    tracks.push(new QuaternionKeyframeTrack(track.name, times, values))
   }
 
   const head = bones.get('Head')
@@ -62,6 +69,10 @@ function createAnimationController(model, walkClip) {
   const quaternionResult = new Quaternion()
   const hips = bones.get('Hips')
   const hipsBase = hips?.position.clone()
+  const hipsWalkTrack = walkClip.tracks.find((track) => track.name === 'Hips.position')
+  const hipsWalkInterpolant = hipsWalkTrack?.createInterpolant(new Float32Array(3))
+  const hipsWalkValue = new Float32Array(3)
+  const hipsWalkBaseY = hipsWalkInterpolant?.evaluate(0)[1]
 
   const compiledTracks = [...trackNames]
     .filter((name) => name.endsWith('.quaternion'))
@@ -83,10 +94,17 @@ function createAnimationController(model, walkClip) {
   const state = { idleTime: 0, walkTime: 0, blend: 0 }
 
   const update = (delta, moving, speed) => {
-    state.idleTime = (state.idleTime + delta) % idleClip.duration
-    const timeScale = MathUtils.clamp(speed / 2.7, 0.65, 1.25)
-    state.walkTime = (state.walkTime + delta * timeScale) % walkClip.duration
-    state.blend += ((moving ? 1 : 0) - state.blend) * (1 - Math.exp(-delta * 8))
+    const frameDelta = Math.min(delta, 0.05)
+    state.idleTime = (state.idleTime + frameDelta) % idleClip.duration
+    const timeScale = MathUtils.clamp(speed / 1.5, 0, 1.4)
+    if (moving || state.blend > 0.001) {
+      state.walkTime = (state.walkTime + frameDelta * timeScale) % walkClip.duration
+    }
+    state.blend += ((moving ? 1 : 0) - state.blend) * (1 - Math.exp(-frameDelta * 10))
+    if (!moving && state.blend < 0.001) {
+      state.blend = 0
+      state.walkTime = 0
+    }
 
     for (const track of compiledTracks) {
       if (track.idleInterpolant) track.idleValue.set(track.idleInterpolant.evaluate(state.idleTime))
@@ -101,9 +119,18 @@ function createAnimationController(model, walkClip) {
     }
 
     if (hips && hipsBase) {
-      const breath = Math.sin(state.idleTime * Math.PI / 2) * 0.012
-      const sway = Math.sin(state.walkTime * Math.PI * 2) * 0.025 * state.blend
-      hips.position.set(hipsBase.x + sway, hipsBase.y + breath, hipsBase.z)
+      const breath = Math.sin(state.idleTime * Math.PI / 2) * 0.008
+      const sway = Math.sin(state.walkTime * Math.PI * 2) * 0.018 * state.blend
+      let walkBob = 0
+      if (hipsWalkInterpolant) {
+        hipsWalkValue.set(hipsWalkInterpolant.evaluate(state.walkTime))
+        walkBob = hipsWalkValue[1] - hipsWalkBaseY
+      }
+      hips.position.set(
+        hipsBase.x + sway,
+        hipsBase.y + walkBob * state.blend + breath * (1 - state.blend),
+        hipsBase.z,
+      )
     }
   }
 

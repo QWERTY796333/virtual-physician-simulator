@@ -90,6 +90,7 @@ const receptionSegments = Array.from({ length: 13 }, (_, index) => {
     x: Math.sin(angle) * 4.15,
     z: -2.85 + Math.cos(angle) * 1.5,
     radius: 0.62,
+    height: 1.2,
   }
 })
 
@@ -100,27 +101,34 @@ const waitingChairs = [-1, 1].flatMap((side) =>
       x: side * 7.2 + offset,
       z,
       radius: 0.46,
+      height: 1.25,
     })),
   ),
 )
 
 export const HALL_COLLIDERS = [
-  { kind: 'box', minX: -14.2, maxX: 14.2, minZ: -10.98, maxZ: -10.62 },
-  { kind: 'box', minX: -14.02, maxX: -13.68, minZ: -10.75, maxZ: 10.75 },
-  { kind: 'box', minX: 13.68, maxX: 14.02, minZ: -10.75, maxZ: 10.75 },
-  { kind: 'box', minX: -13.85, maxX: 13.85, minZ: 10.55, maxZ: 10.95 },
+  { kind: 'box', minX: -14.2, maxX: 14.2, minZ: -10.98, maxZ: -10.62, height: 4.6 },
+  { kind: 'box', minX: -14.02, maxX: -13.68, minZ: -10.75, maxZ: 10.75, height: 4.6 },
+  { kind: 'box', minX: 13.68, maxX: 14.02, minZ: -10.75, maxZ: 10.75, height: 4.6 },
+  { kind: 'box', minX: -13.85, maxX: 13.85, minZ: 10.55, maxZ: 10.95, height: 4.6 },
   ...[-11.4, 11.4].flatMap((x) =>
-    [-5.4, 3.6].map((z) => ({ kind: 'circle', x, z, radius: 0.34 })),
+    [-5.4, 3.6].map((z) => ({ kind: 'circle', x, z, radius: 0.34, height: 4.4 })),
   ),
   ...receptionSegments,
-  { kind: 'box', minX: -2.4, maxX: 2.4, minZ: -4.58, maxZ: -3.72 },
+  { kind: 'box', minX: -2.4, maxX: 2.4, minZ: -4.58, maxZ: -3.72, height: 1.2 },
   ...waitingChairs,
-  ...[-1, 1].map((side) => ({ kind: 'circle', x: side * 8.55, z: 1.7, radius: 0.4 })),
-  { kind: 'circle', x: -12.2, z: 8.1, radius: 0.48 },
-  { kind: 'circle', x: 12.2, z: 8.1, radius: 0.48 },
-  { kind: 'circle', x: -11.8, z: -8.9, radius: 0.42 },
-  { kind: 'circle', x: 11.8, z: -8.9, radius: 0.42 },
-  { kind: 'circle', x: -5, z: -8.2, radius: 0.36 },
-  { kind: 'circle', x: 10.6, z: 6.5, radius: 0.62 },
-  { kind: 'circle', x: -10.7, z: -5.5, radius: 0.62 },
+  ...[-1, 1].map((side) => ({ kind: 'circle', x: side * 8.55, z: 1.7, radius: 0.4, height: 0.85 })),
+  { kind: 'circle', x: -12.2, z: 8.1, radius: 0.85, height: 2.2 },
+  { kind: 'circle', x: 12.2, z: 8.1, radius: 0.85, height: 2.2 },
+  { kind: 'circle', x: -11.8, z: -8.9, radius: 0.42, height: 1.5 },
+  { kind: 'circle', x: 11.8, z: -8.9, radius: 0.42, height: 1.5 },
+  { kind: 'circle', x: -5, z: -8.2, radius: 0.36, height: 0.95 },
+  { kind: 'circle', x: 10.6, z: 6.5, radius: 0.62, height: 1.5 },
+  { kind: 'circle', x: -10.7, z: -5.5, radius: 0.62, height: 1.5 },
+]
+
+export const CAMERA_NPC_BLOCKERS = [
+  { kind: 'circle', x: 1.45, z: -4.55, radius: 0.34, height: 1.8 },
+  { kind: 'circle', x: -6.0, z: 4.7, radius: 0.34, height: 1.9 },
+  { kind: 'circle', x: 7.15, z: 4.9, radius: 0.34, height: 1.8 },
 ]

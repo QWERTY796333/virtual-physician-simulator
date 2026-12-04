@@ -10,6 +10,7 @@ import {
 import { Vector3 } from 'three'
 import { HallPrototype } from './HallPrototype'
 import { PlayerCharacter } from './PlayerCharacter'
+import { resolveCameraObstruction } from './collision'
 import { CAMERA_PRESETS } from './prototypeConfig'
 
 function ObservationCamera({ preset }) {
@@ -67,75 +68,130 @@ function ObservationCamera({ preset }) {
   )
 }
 
-function ThirdPersonCamera({ playerState }) {
-  const controls = useRef()
-  const { camera } = useThree()
-  const lastPlayerPosition = useRef(new Vector3())
-  const cameraDestination = useRef(new Vector3())
-  const targetDestination = useRef(new Vector3())
-  const playerDelta = useRef(new Vector3())
-  const entering = useRef(true)
-  const targetOffset = useRef(new Vector3(0, 1.25, 0))
-  const cameraOffset = useRef(new Vector3(0, 2.7, 3.8))
+function ThirdPersonCamera({ playerState, onPointerLockChange }) {
+  const { camera, gl } = useThree()
+  const yaw = useRef(playerState.current.yaw + Math.PI)
+  const pitch = useRef(0.28)
+  const desiredDistance = useRef(4.2)
+  const currentDistance = useRef(4.2)
+  const target = useRef(new Vector3())
+  const desiredCamera = useRef(new Vector3())
+  const safeDistanceDebug = useRef(Infinity)
+  const avoidanceYaw = useRef(0)
+  const locked = useRef(false)
 
   useEffect(() => {
-    lastPlayerPosition.current.copy(playerState.current.position)
-    entering.current = true
-  }, [playerState])
+    const canvas = gl.domElement
+    target.current.copy(playerState.current.position).add(new Vector3(0, 1.25, 0))
+
+    const requestLock = () => {
+      if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()
+    }
+    const handlePointerLockChange = () => {
+      locked.current = document.pointerLockElement === canvas
+      onPointerLockChange?.(locked.current)
+    }
+    const handleMouseMove = (event) => {
+      if (!locked.current) return
+      yaw.current -= event.movementX * 0.0025
+      pitch.current = Math.max(-0.05, Math.min(0.85, pitch.current + event.movementY * 0.002))
+    }
+    const handleWheel = (event) => {
+      event.preventDefault()
+      desiredDistance.current = Math.max(2.2, Math.min(6, desiredDistance.current + event.deltaY * 0.003))
+    }
+
+    canvas.addEventListener('click', requestLock)
+    canvas.addEventListener('wheel', handleWheel, { passive: false })
+    document.addEventListener('pointerlockchange', handlePointerLockChange)
+    document.addEventListener('mousemove', handleMouseMove)
+
+    if (import.meta.env.DEV) {
+      window.__VPS_CAMERA__ = {
+        setView: ({ yaw: nextYaw = yaw.current, pitch: nextPitch = pitch.current, distance = desiredDistance.current } = {}) => {
+          yaw.current = nextYaw
+          pitch.current = Math.max(-0.05, Math.min(0.85, nextPitch))
+          desiredDistance.current = Math.max(2.2, Math.min(6, distance))
+        },
+        getView: () => ({
+          distance: currentDistance.current,
+          desiredDistance: desiredDistance.current,
+          safeDistance: safeDistanceDebug.current,
+          target: target.current.toArray(),
+        }),
+      }
+    }
+
+    return () => {
+      canvas.removeEventListener('click', requestLock)
+      canvas.removeEventListener('wheel', handleWheel)
+      document.removeEventListener('pointerlockchange', handlePointerLockChange)
+      document.removeEventListener('mousemove', handleMouseMove)
+      if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+      if (import.meta.env.DEV) delete window.__VPS_CAMERA__
+    }
+  }, [gl, onPointerLockChange, playerState])
 
   useFrame((_, delta) => {
-    if (!controls.current) return
-    const smoothing = 1 - Math.exp(-delta * 5.5)
+    const frameDelta = Math.min(delta, 0.05)
+    const follow = 1 - Math.exp(-frameDelta * 14)
+    target.current.x += (playerState.current.position.x - target.current.x) * follow
+    target.current.y += (playerState.current.position.y + 1.25 - target.current.y) * follow
+    target.current.z += (playerState.current.position.z - target.current.z) * follow
 
-    if (entering.current) {
-      cameraDestination.current.copy(playerState.current.position).add(cameraOffset.current)
-      targetDestination.current.copy(playerState.current.position).add(targetOffset.current)
-      camera.position.lerp(cameraDestination.current, smoothing)
-      controls.current.target.lerp(targetDestination.current, smoothing)
-      if (
-        camera.position.distanceTo(cameraDestination.current) < 0.015 &&
-        controls.current.target.distanceTo(targetDestination.current) < 0.015
-      ) {
-        entering.current = false
+    const horizontalDistance = Math.cos(pitch.current) * desiredDistance.current
+    const candidateOffsets = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.57, -1.57, Math.PI]
+    let bestOffset = 0
+    let bestScore = -Infinity
+    for (const offset of candidateOffsets) {
+      const candidateYaw = yaw.current + offset
+      desiredCamera.current.set(
+        target.current.x + Math.sin(candidateYaw) * horizontalDistance,
+        target.current.y + Math.sin(pitch.current) * desiredDistance.current,
+        target.current.z + Math.cos(candidateYaw) * horizontalDistance,
+      )
+      const candidateSafeDistance = resolveCameraObstruction(target.current, desiredCamera.current)
+      const score = candidateSafeDistance - Math.abs(offset) * 0.35
+      if (score > bestScore) {
+        bestScore = score
+        bestOffset = offset
       }
-    } else {
-      playerDelta.current.subVectors(playerState.current.position, lastPlayerPosition.current)
-      camera.position.add(playerDelta.current)
-      controls.current.target.add(playerDelta.current)
     }
+    avoidanceYaw.current += (bestOffset - avoidanceYaw.current) * (1 - Math.exp(-frameDelta * 12))
 
-    lastPlayerPosition.current.copy(playerState.current.position)
+    const cameraYaw = yaw.current + avoidanceYaw.current
+    desiredCamera.current.set(
+      target.current.x + Math.sin(cameraYaw) * horizontalDistance,
+      target.current.y + Math.sin(pitch.current) * desiredDistance.current,
+      target.current.z + Math.cos(cameraYaw) * horizontalDistance,
+    )
+
+    const safeDistance = resolveCameraObstruction(target.current, desiredCamera.current)
+    safeDistanceDebug.current = safeDistance
+    if (safeDistance < currentDistance.current) currentDistance.current = safeDistance
+    else currentDistance.current += (desiredDistance.current - currentDistance.current) * (1 - Math.exp(-frameDelta * 4.5))
+    currentDistance.current = Math.min(currentDistance.current, safeDistance)
+
+    const actualHorizontalDistance = Math.cos(pitch.current) * currentDistance.current
+    camera.position.set(
+      target.current.x + Math.sin(cameraYaw) * actualHorizontalDistance,
+      target.current.y + Math.sin(pitch.current) * currentDistance.current,
+      target.current.z + Math.cos(cameraYaw) * actualHorizontalDistance,
+    )
+    camera.lookAt(target.current)
+
     if (Math.abs(camera.fov - 55) > 0.01) {
-      camera.fov += (55 - camera.fov) * smoothing
+      camera.fov += (55 - camera.fov) * (1 - Math.exp(-frameDelta * 6))
       camera.updateProjectionMatrix()
     }
-    controls.current.update()
   })
 
-  return (
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      target={playerState.current.position.clone().add(targetOffset.current).toArray()}
-      enableDamping
-      dampingFactor={0.075}
-      minDistance={2.5}
-      maxDistance={6.5}
-      minPolarAngle={0.55}
-      maxPolarAngle={1.45}
-      enablePan={false}
-      rotateSpeed={0.55}
-      zoomSpeed={0.75}
-      onStart={() => {
-        entering.current = false
-      }}
-    />
-  )
+  return null
 }
 
-function CameraRig({ preset, exploring, playerState }) {
+function CameraRig({ preset, exploring, playerState, onPointerLockChange }) {
   return exploring
-    ? <ThirdPersonCamera playerState={playerState} />
+    ? <ThirdPersonCamera playerState={playerState} onPointerLockChange={onPointerLockChange} />
     : <ObservationCamera preset={preset} />
 }
 
@@ -207,7 +263,7 @@ class SceneErrorBoundary extends Component {
   }
 }
 
-export function PrototypeScene({ preset, mode = 'observe', onReady, onInteractionChange }) {
+export function PrototypeScene({ preset, mode = 'observe', onReady, onInteractionChange, onPointerLockChange }) {
   const exploring = mode === 'explore'
   const playerState = useRef({
     position: new Vector3(0.15, 0, 6.5),
@@ -247,7 +303,7 @@ export function PrototypeScene({ preset, mode = 'observe', onReady, onInteractio
                 color="#314844"
               />
             )}
-            <CameraRig preset={preset} exploring={exploring} playerState={playerState} />
+            <CameraRig preset={preset} exploring={exploring} playerState={playerState} onPointerLockChange={onPointerLockChange} />
             <AdaptiveDpr pixelated />
           </Suspense>
         </Canvas>

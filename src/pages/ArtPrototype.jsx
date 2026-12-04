@@ -28,6 +28,7 @@ export default function ArtPrototype() {
   const [sceneReady, setSceneReady] = useState(false)
   const [mode, setMode] = useState('observe')
   const [nearbyInteraction, setNearbyInteraction] = useState(null)
+  const [pointerLocked, setPointerLocked] = useState(false)
   const navigate = useNavigate()
   const exploring = mode === 'explore'
   const preset = CAMERA_PRESETS.find((item) => item.id === presetId)
@@ -44,13 +45,24 @@ export default function ArtPrototype() {
 
   const exitExploration = useCallback(() => {
     setNearbyInteraction(null)
+    setPointerLocked(false)
     setMode('observe')
+  }, [])
+
+  const handlePointerLockChange = useCallback((locked) => {
+    setPointerLocked(locked)
   }, [])
 
   useEffect(() => {
     if (!exploring) return undefined
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') exitExploration()
+      if (event.key === 'Escape') {
+        if (pointerLocked) {
+          document.exitPointerLock?.()
+          return
+        }
+        exitExploration()
+      }
       if (event.key.toLowerCase() === 'e' && nearbyInteraction && !event.repeat) {
         event.preventDefault()
         enterInteraction()
@@ -58,7 +70,7 @@ export default function ArtPrototype() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [exploring, nearbyInteraction, enterInteraction, exitExploration])
+  }, [exploring, nearbyInteraction, enterInteraction, exitExploration, pointerLocked])
 
   return (
     <main className="art-prototype">
@@ -68,6 +80,7 @@ export default function ArtPrototype() {
           mode={mode}
           onReady={() => setSceneReady(true)}
           onInteractionChange={handleInteractionChange}
+          onPointerLockChange={handlePointerLockChange}
         />
         <PrototypeLoading ready={sceneReady} />
 
@@ -152,9 +165,9 @@ export default function ArtPrototype() {
             </div>
             <div className="prototype-exploration-hud__controls">
               <span>WASD / 方向键移动</span>
-              <span>鼠标拖动旋转</span>
-              <span>滚轮缩放</span>
-              <span>ESC 返回观察模式</span>
+              <span>{pointerLocked ? '移动鼠标旋转视角' : '点击画面锁定鼠标'}</span>
+              <span>滚轮调整距离</span>
+              <span>{pointerLocked ? 'ESC 释放鼠标' : 'ESC 返回观察模式'}</span>
             </div>
             {nearbyInteraction && (
               <button
