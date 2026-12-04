@@ -119,13 +119,20 @@ function Floor() {
 }
 
 function WoodInlay({ position, args, rotation = [0, 0, 0], color = '#9a7754' }) {
-  const texture = useTexture(TEXTURE_ASSETS.wood.color)
-  useEffect(() => {
-    texture.colorSpace = SRGBColorSpace
-    texture.wrapS = RepeatWrapping
-    texture.wrapT = RepeatWrapping
-    texture.repeat.set(args[0] / 2, args[2] / 2)
-  }, [args, texture])
+  const sourceTexture = useTexture(TEXTURE_ASSETS.wood.color)
+  const width = args[0]
+  const depth = args[2]
+  const texture = useMemo(() => {
+    const map = sourceTexture.clone()
+    map.colorSpace = SRGBColorSpace
+    map.wrapS = RepeatWrapping
+    map.wrapT = RepeatWrapping
+    map.repeat.set(width / 2, depth / 2)
+    map.needsUpdate = true
+    return map
+  }, [sourceTexture, width, depth])
+
+  useEffect(() => () => texture.dispose(), [texture])
 
   return (
     <mesh position={position} rotation={rotation} receiveShadow>
@@ -281,7 +288,7 @@ function DepartmentDoor({ position, label, sublabel, rotation = [0, 0, 0], accen
       <Rounded args={[3.08, 3.65, 0.12]} position={[0, 1.86, 0.13]} color="#405b62" radius={0.035} />
       <mesh position={[0, 2.05, 0.205]}>
         <planeGeometry args={[2.7, 2.95]} />
-        <meshPhysicalMaterial color="#9dbfc2" transparent opacity={0.3} roughness={0.08} metalness={0.08} />
+        <meshPhysicalMaterial color="#9dbfc2" transparent opacity={0.3} roughness={0.08} metalness={0.08} depthWrite={false} />
       </mesh>
       <mesh position={[0, 1.85, 0.23]}>
         <boxGeometry args={[0.055, 3.1, 0.05]} />
@@ -295,6 +302,7 @@ function DepartmentDoor({ position, label, sublabel, rotation = [0, 0, 0], accen
       ))}
       <WallSign text={label} subtext={sublabel} position={[0, 4.55, 0.16]} width={3.25} />
       <Rounded args={[3.55, 0.07, 0.22]} position={[0, 4.12, 0.2]} color={accent} radius={0.018} />
+      <Rounded args={[3.2, 0.035, 0.46]} position={[0, 0.018, 0.27]} color="#8d9997" radius={0.012} />
     </group>
   )
 }
@@ -345,7 +353,7 @@ function GlassWall({ side }) {
       <Rounded args={[0.28, 1.15, 21.5]} position={[x, 0.575, 0]} color="#958a78" radius={0.025} />
       <mesh position={[x, 3.75, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[21, 5.1]} />
-        <meshPhysicalMaterial color="#8fb2b8" transparent opacity={0.2} roughness={0.06} metalness={0.12} side={DoubleSide} />
+        <meshPhysicalMaterial color="#8fb2b8" transparent opacity={0.2} roughness={0.06} metalness={0.12} side={DoubleSide} depthWrite={false} />
       </mesh>
       {panels.map((z) => (
         <mesh key={z} position={[x, 3.75, z]}>
@@ -436,10 +444,16 @@ function MedicalCart() {
       <Rounded args={[1.05, 0.09, 0.66]} position={[0, 0.4, 0]} color="#9fadaa" radius={0.03} />
       {[-0.43, 0.43].map((x) =>
         [-0.24, 0.24].map((z) => (
-          <mesh key={`${x}-${z}`} position={[x, 0.49, z]}>
-            <cylinderGeometry args={[0.022, 0.022, 0.78, 8]} />
-            <meshStandardMaterial color="#6d8184" metalness={0.72} roughness={0.28} />
-          </mesh>
+          <group key={`${x}-${z}`}>
+            <mesh position={[x, 0.49, z]}>
+              <cylinderGeometry args={[0.022, 0.022, 0.78, 8]} />
+              <meshStandardMaterial color="#6d8184" metalness={0.72} roughness={0.28} />
+            </mesh>
+            <mesh position={[x, 0.095, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.095, 0.095, 0.05, 16]} />
+              <meshStandardMaterial color="#35474b" roughness={0.72} />
+            </mesh>
+          </group>
         )),
       )}
       <Rounded args={[0.32, 0.17, 0.24]} position={[-0.24, 1.03, 0]} color="#5f8581" radius={0.035} />
@@ -519,6 +533,7 @@ export function HallPrototype({ showStaticDoctor = true }) {
       <Rounded args={[28, 0.18, 0.42]} position={[0, 0.14, -10.5]} color="#596765" radius={0.02} />
       <Rounded args={[0.42, 0.18, 22]} position={[-13.68, 0.14, 0]} color="#596765" radius={0.02} />
       <Rounded args={[0.42, 0.18, 22]} position={[13.68, 0.14, 0]} color="#596765" radius={0.02} />
+      <Rounded args={[28, 0.18, 0.42]} position={[0, 0.14, 10.75]} color="#596765" radius={0.02} />
 
       <Column x={-11.4} z={-5.4} />
       <Column x={11.4} z={-5.4} />
@@ -569,7 +584,7 @@ export function HallPrototype({ showStaticDoctor = true }) {
       ))}
       <mesh position={[0, 2.0, 10.72]}>
         <planeGeometry args={[8.6, 3.9]} />
-        <meshPhysicalMaterial color="#8fb0b5" transparent opacity={0.16} roughness={0.05} metalness={0.1} side={DoubleSide} />
+        <meshPhysicalMaterial color="#8fb0b5" transparent opacity={0.16} roughness={0.05} metalness={0.1} side={DoubleSide} depthWrite={false} />
       </mesh>
 
       <fog attach="fog" args={[new Color('#71858a'), 26, 58]} />

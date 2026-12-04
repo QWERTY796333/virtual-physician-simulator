@@ -186,6 +186,74 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
+.prototype-interaction-prompt {
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 260px;
+  padding: 12px 15px;
+  border: 1px solid rgba(121, 184, 168, 0.72);
+  color: #f8faf8;
+  background: rgba(23, 59, 85, 0.9);
+  box-shadow: 0 10px 30px rgba(8, 27, 39, 0.24);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.prototype-interaction-prompt:hover,
+.prototype-interaction-prompt:focus-visible {
+  background: rgba(35, 83, 104, 0.96);
+  border-color: #a5d8c9;
+  outline: none;
+}
+
+.prototype-interaction-prompt kbd {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.prototype-interaction-prompt > span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+
+.prototype-interaction-prompt small {
+  color: #a9c8c1;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.prototype-interaction-prompt strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.prototype-interaction-prompt > span > span {
+  color: #c7dcd9;
+  font-size: 11px;
+}
+
+.prototype-interaction-prompt i {
+  color: #a5d8c9;
+  font-size: 20px;
+  font-style: normal;
+}
+
 .prototype-stage.is-exploring .prototype-corner-note {
   display: none;
 }

@@ -207,7 +207,7 @@ class SceneErrorBoundary extends Component {
   }
 }
 
-export function PrototypeScene({ preset, mode = 'observe', onReady }) {
+export function PrototypeScene({ preset, mode = 'observe', onReady, onInteractionChange }) {
   const exploring = mode === 'explore'
   const playerState = useRef({
     position: new Vector3(0.15, 0, 6.5),
@@ -233,7 +233,7 @@ export function PrototypeScene({ preset, mode = 'observe', onReady }) {
           <Suspense fallback={null}>
             <StudioLighting />
             <HallPrototype showStaticDoctor={!exploring} />
-            {exploring && <PlayerCharacter playerState={playerState} />}
+            {exploring && <PlayerCharacter playerState={playerState} onInteractionChange={onInteractionChange} />}
             <SceneReady onReady={onReady} />
             {!exploring && (
               <ContactShadows

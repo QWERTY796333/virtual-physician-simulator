@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
-import { NormalizedCharacter } from './CharacterShowcase'
-import { CHARACTER_ASSETS } from './prototypeConfig'
+import { AnimatedDoctor } from './AnimatedDoctor'
+import { resolveCollisions } from './collision'
+import { INTERACTION_POINTS, PLAYER_RADIUS } from './prototypeConfig'
 
 const MOVEMENT_KEYS = new Set([
   'w',
@@ -17,8 +18,10 @@ const MOVEMENT_KEYS = new Set([
 
 const WALK_SPEED = 2.7
 
-export function PlayerCharacter({ playerState }) {
+export function PlayerCharacter({ playerState, onInteractionChange }) {
   const group = useRef()
+  const activeInteraction = useRef(null)
+  const interactionCallback = useRef(onInteractionChange)
   const velocity = useRef(new Vector3())
   const keys = useRef(new Set())
   const { camera } = useThree()
@@ -40,7 +43,9 @@ export function PlayerCharacter({ playerState }) {
       if (!MOVEMENT_KEYS.has(key)) return
       keys.current.delete(key)
     }
-    const handleBlur = () => keys.current.clear()
+    const handleBlur = () => {
+      keys.current.clear()
+    }
 
     window.addEventListener('keydown', handleKeyDown, { passive: false })
     window.addEventListener('keyup', handleKeyUp)
@@ -53,6 +58,10 @@ export function PlayerCharacter({ playerState }) {
       velocity.current.set(0, 0, 0)
     }
   }, [])
+
+  useEffect(() => {
+    interactionCallback.current = onInteractionChange
+  }, [onInteractionChange])
 
   useFrame((_, delta) => {
     if (!group.current) return
@@ -87,7 +96,13 @@ export function PlayerCharacter({ playerState }) {
     velocity.current.lerp(desiredVelocity.current, smoothing)
     if (velocity.current.lengthSq() < 0.0001) velocity.current.set(0, 0, 0)
 
-    group.current.position.addScaledVector(velocity.current, delta)
+    const travelDistance = velocity.current.length() * delta
+    const steps = Math.max(1, Math.ceil(travelDistance / (PLAYER_RADIUS * 0.8)))
+    const stepDelta = delta / steps
+    for (let step = 0; step < steps; step += 1) {
+      group.current.position.addScaledVector(velocity.current, stepDelta)
+      resolveCollisions(group.current.position)
+    }
 
     if (direction.current.lengthSq() > 0) {
       const targetYaw = Math.atan2(direction.current.x, direction.current.z)
@@ -102,11 +117,27 @@ export function PlayerCharacter({ playerState }) {
     playerState.current.yaw = group.current.rotation.y
     playerState.current.speed = velocity.current.length()
     playerState.current.moving = playerState.current.speed > 0.08
+
+    let nearestInteraction = null
+    let nearestDistance = Infinity
+    for (const interaction of INTERACTION_POINTS) {
+      const dx = group.current.position.x - interaction.position[0]
+      const dz = group.current.position.z - interaction.position[2]
+      const distance = Math.hypot(dx, dz)
+      if (distance <= interaction.radius && distance < nearestDistance) {
+        nearestInteraction = interaction
+        nearestDistance = distance
+      }
+    }
+    if (nearestInteraction !== activeInteraction.current) {
+      activeInteraction.current = nearestInteraction
+      interactionCallback.current?.(nearestInteraction)
+    }
   })
 
   return (
     <group ref={group} position={playerState.current.position} rotation={[0, playerState.current.yaw, 0]}>
-      <NormalizedCharacter asset={CHARACTER_ASSETS.doctor} height={1.86} />
+      <AnimatedDoctor playerState={playerState} />
     </group>
   )
 }

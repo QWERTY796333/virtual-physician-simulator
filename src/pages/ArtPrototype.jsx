@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useProgress } from '@react-three/drei'
 import { PrototypeScene } from '../features/hospital/prototype/PrototypeScene'
 import { CAMERA_PRESETS } from '../features/hospital/prototype/prototypeConfig'
@@ -27,22 +27,48 @@ export default function ArtPrototype() {
   const [presetId, setPresetId] = useState(CAMERA_PRESETS[0].id)
   const [sceneReady, setSceneReady] = useState(false)
   const [mode, setMode] = useState('observe')
+  const [nearbyInteraction, setNearbyInteraction] = useState(null)
+  const navigate = useNavigate()
   const exploring = mode === 'explore'
   const preset = CAMERA_PRESETS.find((item) => item.id === presetId)
+
+  const handleInteractionChange = useCallback((interaction) => {
+    setNearbyInteraction((current) => (
+      current?.id === interaction?.id ? current : interaction
+    ))
+  }, [])
+
+  const enterInteraction = useCallback(() => {
+    if (nearbyInteraction) navigate(nearbyInteraction.route)
+  }, [nearbyInteraction, navigate])
+
+  const exitExploration = useCallback(() => {
+    setNearbyInteraction(null)
+    setMode('observe')
+  }, [])
 
   useEffect(() => {
     if (!exploring) return undefined
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setMode('observe')
+      if (event.key === 'Escape') exitExploration()
+      if (event.key.toLowerCase() === 'e' && nearbyInteraction && !event.repeat) {
+        event.preventDefault()
+        enterInteraction()
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [exploring])
+  }, [exploring, nearbyInteraction, enterInteraction, exitExploration])
 
   return (
     <main className="art-prototype">
       <section className={`prototype-stage ${exploring ? 'is-exploring' : ''}`} aria-label="现代医院门诊大厅实时 3D 视觉原型">
-        <PrototypeScene preset={exploring ? CAMERA_PRESETS[1] : preset} mode={mode} onReady={() => setSceneReady(true)} />
+        <PrototypeScene
+          preset={exploring ? CAMERA_PRESETS[1] : preset}
+          mode={mode}
+          onReady={() => setSceneReady(true)}
+          onInteractionChange={handleInteractionChange}
+        />
         <PrototypeLoading ready={sceneReady} />
 
         <header className="prototype-header">
@@ -60,7 +86,10 @@ export default function ArtPrototype() {
           <button
             className="prototype-header__mode"
             type="button"
-            onClick={() => setMode(exploring ? 'observe' : 'explore')}
+            onClick={() => {
+              if (exploring) exitExploration()
+              else setMode('explore')
+            }}
             aria-pressed={exploring}
           >
             {exploring ? '返回观察模式' : '进入探索模式'}
@@ -79,7 +108,7 @@ export default function ArtPrototype() {
             <aside className="prototype-brief" aria-label="原型说明">
               <span className="prototype-brief__index">原型范围</span>
               <strong>先确认空间与美术方向</strong>
-              <p>本阶段验证建筑、材质、灯光和人物比例，不包含角色移动、碰撞或诊疗交互。</p>
+              <p>本阶段验证建筑、材质、灯光和人物比例；进入探索模式后可移动角色并前往各功能区。</p>
               <div className="prototype-brief__tags">
                 <span>实时渲染</span>
                 <span>CC0 人物</span>
@@ -127,6 +156,22 @@ export default function ArtPrototype() {
               <span>滚轮缩放</span>
               <span>ESC 返回观察模式</span>
             </div>
+            {nearbyInteraction && (
+              <button
+                className="prototype-interaction-prompt"
+                type="button"
+                onClick={enterInteraction}
+                aria-label={`${nearbyInteraction.action}：${nearbyInteraction.label}`}
+              >
+                <kbd>E</kbd>
+                <span>
+                  <small>附近区域</small>
+                  <strong>{nearbyInteraction.label}</strong>
+                  <span>{nearbyInteraction.action}</span>
+                </span>
+                <i aria-hidden="true">→</i>
+              </button>
+            )}
           </aside>
         )}
 
