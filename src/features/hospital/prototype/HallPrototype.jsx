@@ -497,7 +497,7 @@ function Ceiling() {
   )
 }
 
-export function HallPrototype() {
+export function HallPrototype({ showStaticDoctor = true }) {
   return (
     <group>
       <Floor />
@@ -534,7 +534,7 @@ export function HallPrototype() {
 
       <ReceptionDesk />
       <CharacterShowcase type="nurse" position={[1.45, 0, -4.55]} rotation={[0, 0.2, 0]} scale={1.02} />
-      <CharacterShowcase type="doctor" position={[0.15, 0, 6.5]} rotation={[0, Math.PI, 0]} scale={1.04} />
+      {showStaticDoctor && <CharacterShowcase type="doctor" position={[0.15, 0, 6.5]} rotation={[0, Math.PI, 0]} scale={1.04} />}
 
       <WaitingZone side={-1} />
       <WaitingZone side={1} />

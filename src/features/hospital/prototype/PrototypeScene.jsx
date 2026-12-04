@@ -134,7 +134,9 @@ class SceneErrorBoundary extends Component {
   }
 }
 
-export function PrototypeScene({ preset, onReady }) {
+export function PrototypeScene({ preset, mode = 'observe', onReady }) {
+  const exploring = mode === 'explore'
+
   return (
     <div className="prototype-canvas-wrap">
       <SceneErrorBoundary>
@@ -151,7 +153,7 @@ export function PrototypeScene({ preset, onReady }) {
         >
           <Suspense fallback={null}>
             <StudioLighting />
-            <HallPrototype />
+            <HallPrototype showStaticDoctor={!exploring} />
             <SceneReady onReady={onReady} />
             <ContactShadows
               position={[0, 0.015, 0]}
