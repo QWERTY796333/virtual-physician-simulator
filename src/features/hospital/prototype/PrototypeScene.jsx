@@ -12,7 +12,7 @@ import { HallPrototype } from './HallPrototype'
 import { PlayerCharacter } from './PlayerCharacter'
 import { CAMERA_PRESETS } from './prototypeConfig'
 
-function CameraRig({ preset }) {
+function ObservationCamera({ preset }) {
   const controls = useRef()
   const { camera } = useThree()
   const destination = useRef(new Vector3(...preset.position))
@@ -65,6 +65,78 @@ function CameraRig({ preset }) {
       }}
     />
   )
+}
+
+function ThirdPersonCamera({ playerState }) {
+  const controls = useRef()
+  const { camera } = useThree()
+  const lastPlayerPosition = useRef(new Vector3())
+  const cameraDestination = useRef(new Vector3())
+  const targetDestination = useRef(new Vector3())
+  const playerDelta = useRef(new Vector3())
+  const entering = useRef(true)
+  const targetOffset = useRef(new Vector3(0, 1.25, 0))
+  const cameraOffset = useRef(new Vector3(0, 2.7, 3.8))
+
+  useEffect(() => {
+    lastPlayerPosition.current.copy(playerState.current.position)
+    entering.current = true
+  }, [playerState])
+
+  useFrame((_, delta) => {
+    if (!controls.current) return
+    const smoothing = 1 - Math.exp(-delta * 5.5)
+
+    if (entering.current) {
+      cameraDestination.current.copy(playerState.current.position).add(cameraOffset.current)
+      targetDestination.current.copy(playerState.current.position).add(targetOffset.current)
+      camera.position.lerp(cameraDestination.current, smoothing)
+      controls.current.target.lerp(targetDestination.current, smoothing)
+      if (
+        camera.position.distanceTo(cameraDestination.current) < 0.015 &&
+        controls.current.target.distanceTo(targetDestination.current) < 0.015
+      ) {
+        entering.current = false
+      }
+    } else {
+      playerDelta.current.subVectors(playerState.current.position, lastPlayerPosition.current)
+      camera.position.add(playerDelta.current)
+      controls.current.target.add(playerDelta.current)
+    }
+
+    lastPlayerPosition.current.copy(playerState.current.position)
+    if (Math.abs(camera.fov - 55) > 0.01) {
+      camera.fov += (55 - camera.fov) * smoothing
+      camera.updateProjectionMatrix()
+    }
+    controls.current.update()
+  })
+
+  return (
+    <OrbitControls
+      ref={controls}
+      makeDefault
+      target={playerState.current.position.clone().add(targetOffset.current).toArray()}
+      enableDamping
+      dampingFactor={0.075}
+      minDistance={2.5}
+      maxDistance={6.5}
+      minPolarAngle={0.55}
+      maxPolarAngle={1.45}
+      enablePan={false}
+      rotateSpeed={0.55}
+      zoomSpeed={0.75}
+      onStart={() => {
+        entering.current = false
+      }}
+    />
+  )
+}
+
+function CameraRig({ preset, exploring, playerState }) {
+  return exploring
+    ? <ThirdPersonCamera playerState={playerState} />
+    : <ObservationCamera preset={preset} />
 }
 
 function StudioLighting() {
@@ -163,17 +235,19 @@ export function PrototypeScene({ preset, mode = 'observe', onReady }) {
             <HallPrototype showStaticDoctor={!exploring} />
             {exploring && <PlayerCharacter playerState={playerState} />}
             <SceneReady onReady={onReady} />
-            <ContactShadows
-              position={[0, 0.015, 0]}
-              opacity={0.32}
-              scale={30}
-              blur={2.4}
-              far={8}
-              resolution={512}
-              frames={1}
-              color="#314844"
-            />
-            <CameraRig preset={preset} />
+            {!exploring && (
+              <ContactShadows
+                position={[0, 0.015, 0]}
+                opacity={0.32}
+                scale={30}
+                blur={2.4}
+                far={8}
+                resolution={512}
+                frames={1}
+                color="#314844"
+              />
+            )}
+            <CameraRig preset={preset} exploring={exploring} playerState={playerState} />
             <AdaptiveDpr pixelated />
           </Suspense>
         </Canvas>
