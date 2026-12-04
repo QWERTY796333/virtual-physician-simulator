@@ -11,7 +11,7 @@ const HEIGHTS = {
   patientWoman: 1.74,
 }
 
-function NormalizedCharacter({ asset, height, castShadow = true }) {
+export function NormalizedCharacter({ asset, height, castShadow = true }) {
   const { scene } = useGLTF(asset)
   const model = useMemo(() => {
     const cloned = clone(scene)

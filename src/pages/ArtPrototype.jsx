@@ -122,6 +122,7 @@ export default function ArtPrototype() {
               <strong>门诊大厅</strong>
             </div>
             <div className="prototype-exploration-hud__controls">
+              <span>WASD / 方向键移动</span>
               <span>鼠标拖动旋转</span>
               <span>滚轮缩放</span>
               <span>ESC 返回观察模式</span>

@@ -9,6 +9,7 @@ import {
 } from '@react-three/drei'
 import { Vector3 } from 'three'
 import { HallPrototype } from './HallPrototype'
+import { PlayerCharacter } from './PlayerCharacter'
 import { CAMERA_PRESETS } from './prototypeConfig'
 
 function CameraRig({ preset }) {
@@ -136,6 +137,12 @@ class SceneErrorBoundary extends Component {
 
 export function PrototypeScene({ preset, mode = 'observe', onReady }) {
   const exploring = mode === 'explore'
+  const playerState = useRef({
+    position: new Vector3(0.15, 0, 6.5),
+    yaw: Math.PI,
+    speed: 0,
+    moving: false,
+  })
 
   return (
     <div className="prototype-canvas-wrap">
@@ -154,6 +161,7 @@ export function PrototypeScene({ preset, mode = 'observe', onReady }) {
           <Suspense fallback={null}>
             <StudioLighting />
             <HallPrototype showStaticDoctor={!exploring} />
+            {exploring && <PlayerCharacter playerState={playerState} />}
             <SceneReady onReady={onReady} />
             <ContactShadows
               position={[0, 0.015, 0]}

@@ -52,3 +52,60 @@
 ### 下一步
 
 P03-1：使用现有静态医生模型接入临时可控角色，完成 WASD / 方向键移动、加速减速和朝向平滑，不制作假骨骼动画。
+
+## P03-1：临时可控医生与移动验证
+
+状态：已完成并验证。
+
+### 本次完成
+
+- 在探索模式接入现有 `doctor-light.glb`，保持 1.86 m 人物比例和原出生点 `[0.15, 0, 6.5]`。
+- 复用人物归一化逻辑，避免为临时玩家重复模型处理代码。
+- 支持 `WASD` 和方向键移动，移动方向基于当前相机朝向。
+- 使用基于帧间隔的速度插值实现加速、减速和人物朝向平滑。
+- 键盘输入直接在 R3F 帧循环中处理，不触发逐帧 React 状态更新。
+- 窗口失焦时清空按键和速度，避免返回页面后角色继续移动。
+- 探索 HUD 增加移动键提示；观察模式、四个观察机位和原有五个功能页面保持不变。
+- 未添加虚构骨骼动画，未修改大厅几何、材质、灯光或家具。
+
+### 涉及文件
+
+- `src/features/hospital/prototype/PlayerCharacter.jsx`
+- `src/features/hospital/prototype/CharacterShowcase.jsx`
+- `src/features/hospital/prototype/PrototypeScene.jsx`
+- `src/pages/ArtPrototype.jsx`
+- `screenshots/phase-03/p03-1-spawn.png`
+- `screenshots/phase-03/p03-1-moved.png`
+
+### 运行验证
+
+- `npm run build`：通过，退出码 0，1193 个模块成功转换。
+- 实际按住 `W`：玩家从大厅前部移动到接待台区域。
+- 实际按住方向键：玩家可向右移动。
+- 拖动旋转相机后再次按 `W`：玩家移动方向随相机朝向改变。
+- `Esc`：可返回观察模式，四个观察机位按钮恢复。
+- 原有页面 `/`、`/clinical`、`/research`、`/profile`、`/model`：均正常加载。
+- 浏览器控制台：无错误。
+- `npm run lint`：未能执行，`oxlint` 原生绑定被 Windows Application Control 策略阻止；不影响本次构建和运行验证。
+
+### 实际运行截图
+
+#### 探索模式出生点
+
+![P03-1 玩家出生点](screenshots/phase-03/p03-1-spawn.png)
+
+#### 按住 W 移动后
+
+![P03-1 玩家移动后](screenshots/phase-03/p03-1-moved.png)
+
+### 当前限制
+
+- 当前医生仍是静态双臂展开模型，仅用于验证移动，不代表最终人物姿态。
+- 尚未接入第三人称跟随镜头、Idle / Walk 动画和碰撞体。
+- 移动截图可看到角色接近接待台；穿墙和穿家具问题将在 P03-4 统一处理。
+- 3D 路由包仍超过 500 kB，属于已有 Vite 警告。
+
+### 下一步
+
+P03-2：实现第三人称跟随镜头，支持鼠标拖动旋转、滚轮缩放，并保持玩家位于画面中心。
+
