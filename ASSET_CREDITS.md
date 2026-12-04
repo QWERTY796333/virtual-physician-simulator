@@ -8,7 +8,8 @@
 
 | 本地文件 | 模型名称 | 作者 / 来源 | 原始页面 | 下载地址 | 许可证 | 使用方式 |
 |---|---|---|---|---|---|---|
-| `public/models/characters/doctor-light.glb` | Doctor Light | Grab3D | https://grab3d.com/models/characters/doctor/ | https://grab3d.com/dl/doctor/doctor-light.glb | CC0 1.0 Universal | 医生主角；统一缩放到约 1.86 m |
+| `public/models/characters/doctor-light.glb` | Doctor Light | Grab3D | https://grab3d.com/models/characters/doctor/ | https://grab3d.com/dl/doctor/doctor-light.glb | CC0 1.0 Universal | 观察模式医生 NPC；统一缩放到约 1.86 m |
+| `public/models/characters/doctor-rigged.glb` | Doctor Rigged | Grab3D | https://grab3d.com/models/characters/doctor/ | https://grab3d.com/dl/doctor-rigged/doctor-rigged.glb | CC0 1.0 Universal | 探索模式玩家；24 关节蒙皮，原生 Walk / Run，程序生成骨骼 Idle；原始 GLB 保持不变 |
 | `public/models/characters/nurse-light.glb` | Nurse Light | Grab3D | https://grab3d.com/models/characters/nurse/ | https://grab3d.com/dl/nurse/nurse-light.glb | CC0 1.0 Universal | 接待台护士；统一缩放到约 1.74 m |
 | `public/models/characters/man-light.glb` | Casual Man Light | Grab3D | https://grab3d.com/models/characters/man/ | https://grab3d.com/dl/man/man-light.glb | CC0 1.0 Universal | 男性患者 NPC；统一缩放到约 1.82 m |
 | `public/models/characters/woman-light.glb` | Casual Woman Light | Grab3D | https://grab3d.com/models/characters/woman/ | https://grab3d.com/dl/woman/woman-light.glb | CC0 1.0 Universal | 女性患者 NPC；统一缩放到约 1.74 m |
@@ -18,7 +19,7 @@
 - Grab3D 许可证：https://grab3d.com/license/
 - CC0 法律文本：https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
-注意：Grab3D 页面列出的 Doctor Rigged 下载地址在 2026-12-03 实际返回 HTTP 404，因此项目使用同页面提供的 CC0 Doctor Light 静态模型。当前视觉原型阶段不播放角色动画。
+注意：Doctor Rigged 已于 2026-12-04 重新下载并验证，包含 24 关节蒙皮以及 Walk / Run 动画。来源方披露该模型为 AI 辅助制作：基础网格与贴图由 Meshy 生成，后在 Blender 中清理、缩放、贴图和检查。原始授权文件保存在 `public/models/characters/doctor-rigged.LICENSE.txt`。
 
 ## PBR 材质
 
